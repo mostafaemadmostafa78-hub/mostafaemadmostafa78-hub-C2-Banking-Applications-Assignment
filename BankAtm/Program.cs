@@ -27,6 +27,7 @@ const decimal openingBalance = 15000m;
 const decimal minWithdraw = 100m;
 const decimal maxWithdrawPerTx = 5000m;
 const decimal dailyWithdrawLimit = 10000m;
+const decimal maxDepositPerTx = 20000m;
 
 decimal balance = openingBalance;
 decimal totalWithdrawn = 0m;
@@ -121,11 +122,83 @@ while (isRunning)
             break;
 
         case "3":
-            // Story 1.4: Cash Deposit
-            Console.WriteLine("Deposit Cash - coming in Story 1.4.");
+            Console.Write("Enter number of notes to deposit: ");
+            string? countInput = Console.ReadLine()?.Trim();
+
+            if (!int.TryParse(countInput, out int noteCount) || noteCount <= 0)
+            {
+                Console.WriteLine("No deposit made: invalid note count.");
+                break;
+            }
+
+            decimal acceptedAmount = 0m;
+            int accepted200 = 0;
+            int accepted100 = 0;
+
+            for (int i = 1; i <= noteCount; i++)
+            {
+                Console.Write($"Enter note {i} value: ");
+                string? noteInput = Console.ReadLine()?.Trim();
+
+                if (!int.TryParse(noteInput, out int noteValue) || (noteValue != 100 && noteValue != 200))
+                {
+                    Console.WriteLine($"Note {i} rejected: only 100 and 200 EGP notes are accepted.");
+                    continue;
+                }
+
+                if (acceptedAmount + noteValue > maxDepositPerTx)
+                {
+                    Console.WriteLine($"Note {i} rejected: single deposit limit ({maxDepositPerTx:N2} EGP) reached. Stopping.");
+                    break;
+                }
+
+                acceptedAmount += noteValue;
+                if (noteValue == 200)
+                {
+                    accepted200++;
+                }
+                else
+                {
+                    accepted100++;
+                }
+            }
+
+            if (acceptedAmount == 0m)
+            {
+                Console.WriteLine("No deposit made.");
+                break;
+            }
+
+            notes200 += accepted200;
+            notes100 += accepted100;
+            balance += acceptedAmount;
+            totalDeposited += acceptedAmount;
+
+            Console.WriteLine($"Deposit accepted: {acceptedAmount:N2} EGP ({accepted200} x 200 EGP, {accepted100} x 100 EGP)");
+            Console.WriteLine($"New balance: {balance:N2} EGP");
             break;
 
         case "4":
+            Console.WriteLine();
+            Console.WriteLine("=== Session Summary ===");
+            Console.WriteLine($"Opening balance: {openingBalance:N2} EGP");
+            Console.WriteLine($"Total withdrawn: {totalWithdrawn:N2} EGP");
+            Console.WriteLine($"Total deposited: {totalDeposited:N2} EGP");
+            Console.WriteLine($"Closing balance: {balance:N2} EGP");
+
+            if (balance > openingBalance)
+            {
+                Console.WriteLine("Balance status: increased");
+            }
+            else if (balance < openingBalance)
+            {
+                Console.WriteLine("Balance status: decreased");
+            }
+            else
+            {
+                Console.WriteLine("Balance status: unchanged");
+            }
+
             isRunning = false;
             break;
 
